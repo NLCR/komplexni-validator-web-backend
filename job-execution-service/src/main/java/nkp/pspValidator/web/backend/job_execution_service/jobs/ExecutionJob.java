@@ -62,7 +62,7 @@ public class ExecutionJob extends Job {
             File logFileTxt = new File(workingDir, "validation-log.txt");
             File logFileXml = new File(workingDir, "validation-log.xml");
 
-            List<String> dmfVersionParams = extractDmfVersionParams();
+            List<String> dmfVersionParams = extractDmfVersionParams(validation);
 
             List<String> command = new ArrayList<>();
             command.add(Config.instanceOf().getJobExecutionServiceValidatorJavaHome() + "/bin/java");
@@ -81,13 +81,7 @@ public class ExecutionJob extends Job {
             command.add("--xml-protocol-file");
             command.add(logFileXml.getAbsolutePath());
 
-            command.add("--disable-imagemagick");
-            command.add("--disable-jhove");
-            command.add("--disable-jpylyzer");
-            command.add("--disable-kakadu");
-            command.add("--disable-mp3val");
-            command.add("--disable-shntool");
-            command.add("--disable-checkmate");
+            command.addAll(disabledExternalToolParams());
 
             command.addAll(dmfVersionParams);
 
@@ -103,7 +97,36 @@ public class ExecutionJob extends Job {
         }
     }
 
-    private List<String> extractDmfVersionParams() {
+    /**
+     * Externi nastroje, ktere validator na serveru nepouziva (nejsou tam nainstalovane).
+     * <p>
+     * --disable-verapdf a --disable-epubcheck (e-publikace, PDF a EPUB) zna az validator 3.0. Starsi CLI jar
+     * neznamou volbu odmitne (vypise chybu parsovani, skonci s navratovym kodem 0 a nevytvori xml protokol,
+     * takze validace skonci ve stavu ERROR), proto se tento backend musi nasadit spolecne s CLI 3.0.
+     * Zapnuti veraPDF nebo EPUBCheck by vyzadovalo jejich instalaci na serveru, odebrani prislusne volby
+     * a predani cesty pres --verapdf-path / --epubcheck-path (pripadne nastroj v PATH).
+     */
+    static List<String> disabledExternalToolParams() {
+        List<String> result = new ArrayList<>();
+        //obrazove a zvukove nastroje
+        result.add("--disable-imagemagick");
+        result.add("--disable-jhove");
+        result.add("--disable-jpylyzer");
+        result.add("--disable-kakadu");
+        result.add("--disable-mp3val");
+        result.add("--disable-shntool");
+        result.add("--disable-checkmate");
+        //nastroje pro e-publikace (validator 3.0+)
+        result.add("--disable-verapdf");
+        result.add("--disable-epubcheck");
+        return result;
+    }
+
+    /**
+     * Zkratka typu (mon, per, adg, adf, adi, adn, dad, fdu, emo, epe, sep) prichazi z frontendu a predava se
+     * validatoru bez kontroly jako --preferred-dmf-&lt;typ&gt;-version / --forced-dmf-&lt;typ&gt;-version.
+     */
+    static List<String> extractDmfVersionParams(JSONObject validation) {
         List<String> result = new ArrayList<>();
         if (validation.has("dmfType")) {
             String dmfType = validation.getString("dmfType");
