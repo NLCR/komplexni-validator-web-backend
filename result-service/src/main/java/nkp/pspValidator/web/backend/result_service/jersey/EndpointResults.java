@@ -1,6 +1,7 @@
 package nkp.pspValidator.web.backend.result_service.jersey;
 
 
+import nkp.pspValidator.web.backend.result_service.ProtocolSummary;
 import nkp.pspValidator.web.backend.result_service.jersey.exception.IncorrectValidationIdException;
 import nkp.pspValidator.web.backend.utils.Config;
 import nkp.pspValidator.web.backend.utils.apiClient.ApiClientException;
@@ -17,11 +18,15 @@ import javax.ws.rs.core.Response;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 @Path("/results")
 public class EndpointResults {
+
+    private static final Logger logger = Logger.getLogger(EndpointResults.class.getName());
 
     private final AuthHelper authHelper = new AuthHelper();
     private final ValidationManagerServiceApi validationManagerServiceApi = new ValidationManagerServiceApi();
@@ -246,6 +251,43 @@ public class EndpointResults {
             //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+    }
+
+    /**
+     * Souhrn vysledku validace (verdikt a pocty problemu podle urovne) z protokolu XML, pro zobrazeni ve frontendu
+     * bez stahovani logu. 404, kdyz protokol neni (starsi validace, validace skoncila chybou) nebo nema citelny souhrn.
+     */
+    @GET
+    @Path("{validationId}/summary")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getValidationSummary(@HeaderParam("Authorization") String authorizationHeader, @PathParam("validationId") String validationId) {
+        try {
+            checkValidationIdCorrect(validationId);
+            checkUserIsAdminOrValidationsOwner(authorizationHeader, validationId);
+            File logFile = new File(Config.instanceOf().getValidationWorkingDir(), validationId + File.separator + "validation-log.xml");
+            if (!logFile.exists()) {
+                return summaryNotAvailable();
+            }
+            try (InputStream logFileIs = new FileInputStream(logFile)) {
+                return Response.ok(ProtocolSummary.read(logFileIs).toString()).build();
+            } catch (ProtocolSummary.NotAvailableException e) {
+                logger.info("summary of validation " + validationId + " not available: " + e.getMessage());
+                return summaryNotAvailable();
+            } catch (IOException e) {
+                logger.warning("summary of validation " + validationId + " not readable: " + e.getMessage());
+                return summaryNotAvailable();
+            }
+        } catch (IncorrectValidationIdException e) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
+        } catch (AuthException e) {
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
+        } catch (ApiClientException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static Response summaryNotAvailable() {
+        return Response.status(Response.Status.NOT_FOUND).entity(new JSONObject().put("error", "summary not available").toString()).build();
     }
 
     private void checkValidationIdCorrect(String uuid) throws IncorrectValidationIdException {
