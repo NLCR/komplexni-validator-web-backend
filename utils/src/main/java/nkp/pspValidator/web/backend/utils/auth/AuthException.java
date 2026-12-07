@@ -2,6 +2,10 @@ package nkp.pspValidator.web.backend.utils.auth;
 
 import org.json.JSONObject;
 
+/**
+ * Neprosla autentizace: chybi nebo je neplatna hlavicka Authorization, token je neplatny nebo vyprsel.
+ * Odpovida HTTP 401. Pro prihlaseneho uzivatele bez opravneni slouzi podtrida {@link InsufficientPermissionsException} (HTTP 403).
+ */
 public class AuthException extends Exception {
 
     private final JSONObject jwtPayload;
@@ -18,6 +22,13 @@ public class AuthException extends Exception {
     public AuthException(Throwable cause) {
         super(cause);
         this.jwtPayload = null;
+    }
+
+    /**
+     * HTTP status, kterym endpoint na vyjimku odpovi: 401 (neprihlasen, neplatny nebo vyprsely token).
+     */
+    public int getHttpStatus() {
+        return 401;
     }
 
     @Override

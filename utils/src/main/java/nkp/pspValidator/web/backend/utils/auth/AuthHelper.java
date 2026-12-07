@@ -90,10 +90,11 @@ public class AuthHelper {
     /**
      * Zamitnuti kvuli nedostatecnym pravum je bezny provozni stav, ne chyba -
      * do logu patri jeden radek s identifikaci uzivatele, ne stacktrace.
+     * Uzivatel je prihlaseny, proto HTTP 403 (ne 401, na ktere frontend odhlasi).
      */
-    private AuthException insufficientPermissions(String message, String userId) {
+    private InsufficientPermissionsException insufficientPermissions(String message, String userId) {
         logger.warning(message + " (attempted by user: " + userId + ")");
-        return new AuthException(message);
+        return new InsufficientPermissionsException(message);
     }
 
     private String getCaller() {

@@ -27,7 +27,7 @@ public class EndpointUsers {
             //admin, system
             authHelper.authenticateAndExtractSystemOrAdminUserId(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             JSONArray result = new JSONArray();
@@ -50,7 +50,7 @@ public class EndpointUsers {
             //admin, system, owner
             thisUser = authHelper.authenticateAndExtractUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             User user = userDatabase.getUserById(userId);
@@ -60,7 +60,8 @@ public class EndpointUsers {
             if (thisUser.admin || thisUser.id.equals(user.id)) {
                 return Response.ok(userToJson(user).toString()).build();
             } else {
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "user is not admin and is not owner of requested user")).build();
+                //prihlaseny uzivatel bez opravneni: 403, ne 401 (na 401 frontend odhlasi)
+                return Response.status(Response.Status.FORBIDDEN).entity(new JSONObject().put("error", "user is not admin and is not owner of requested user").toString()).build();
             }
         } catch (RuntimeException e) {
             e.printStackTrace();
@@ -75,16 +76,22 @@ public class EndpointUsers {
     public Response updateAuthenticatedUserFetchingDbData(@HeaderParam("Authorization") String authorizationHeader) {
         try {
             if (authorizationHeader == null) {
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "missing authorization header")).build();
+                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "missing authorization header").toString()).build();
             }
             if (!authorizationHeader.startsWith("Bearer ")) {
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "unsupported authorization method")).build();
+                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "unsupported authorization method").toString()).build();
             }
             String jwtStr = authorizationHeader.substring("Bearer ".length());
-            JSONObject jwt = oauthHelper.decodeJwt(jwtStr);
+            JSONObject jwt;
+            try {
+                jwt = oauthHelper.decodeJwt(jwtStr);
+            } catch (RuntimeException e) {
+                //token, ktery nejde ani dekodovat, je neplatne prihlaseni (401), ne chyba serveru (500)
+                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "invalid token").toString()).build();
+            }
             boolean verified = oauthHelper.verifyGoogleIdToken(jwtStr);
             if (!verified) {
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "OAUTH verification failed")).build();
+                return Response.status(Response.Status.UNAUTHORIZED).entity(new JSONObject().put("error", "OAUTH verification failed").toString()).build();
             }
             JSONObject userData = jwt.getJSONObject("payload");
             //System.out.println(userData.toString(2));
@@ -113,7 +120,7 @@ public class EndpointUsers {
             //admin only
             authHelper.authenticateAndExtractAdminUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             User user = userDatabase.getUserById(userId);

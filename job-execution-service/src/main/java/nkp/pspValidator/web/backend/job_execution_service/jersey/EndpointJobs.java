@@ -28,7 +28,7 @@ public class EndpointJobs {
             //only system
             authHelper.authenticateAndExtractSystemUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         try {

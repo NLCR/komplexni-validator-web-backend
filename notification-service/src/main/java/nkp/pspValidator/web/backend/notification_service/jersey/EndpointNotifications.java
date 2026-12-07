@@ -31,7 +31,7 @@ public class EndpointNotifications {
             //only system
             authHelper.authenticateAndExtractSystemUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         JSONObject definition = new JSONObject(body);
@@ -60,7 +60,7 @@ public class EndpointNotifications {
             //only system
             authHelper.authenticateAndExtractSystemUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         JSONObject definition = new JSONObject(body);
@@ -84,7 +84,7 @@ public class EndpointNotifications {
             //only system
             authHelper.authenticateAndExtractSystemUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         JSONObject definition = new JSONObject(body);

@@ -7,6 +7,7 @@ import nkp.pspValidator.web.backend.utils.apiClient.ApiClientException;
 import nkp.pspValidator.web.backend.utils.apiClient.ValidationManagerServiceApi;
 import nkp.pspValidator.web.backend.utils.auth.AuthException;
 import nkp.pspValidator.web.backend.utils.auth.AuthHelper;
+import nkp.pspValidator.web.backend.utils.auth.InsufficientPermissionsException;
 import nkp.pspValidator.web.backend.utils.dao.User;
 import org.json.JSONObject;
 
@@ -37,7 +38,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         }
@@ -61,7 +62,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
@@ -80,7 +81,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         }
@@ -104,7 +105,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
@@ -124,7 +125,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         }
@@ -148,7 +149,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
@@ -167,7 +168,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         }
@@ -191,7 +192,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
@@ -210,7 +211,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         }
@@ -234,7 +235,7 @@ public class EndpointResults {
         } catch (IncorrectValidationIdException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity("not correct validation id: " + validationId).build();
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
@@ -259,7 +260,7 @@ public class EndpointResults {
         if (!user.admin) {
             JSONObject validation = this.validationManagerServiceApi.getValidation(validationId);
             if (!user.id.equals(validation.getString("ownerId"))) {
-                throw new AuthException("user " + user.id + " is not admin or owner of validation " + validationId);
+                throw new InsufficientPermissionsException("user " + user.id + " is not admin or owner of validation " + validationId);
             }
         }
     }

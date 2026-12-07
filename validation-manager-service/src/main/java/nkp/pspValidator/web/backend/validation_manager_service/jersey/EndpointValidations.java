@@ -3,6 +3,7 @@ package nkp.pspValidator.web.backend.validation_manager_service.jersey;
 import nkp.pspValidator.web.backend.utils.Config;
 import nkp.pspValidator.web.backend.utils.auth.AuthException;
 import nkp.pspValidator.web.backend.utils.auth.AuthHelper;
+import nkp.pspValidator.web.backend.utils.auth.InsufficientPermissionsException;
 import nkp.pspValidator.web.backend.utils.dao.User;
 import nkp.pspValidator.web.backend.validation_manager_service.db.Validation;
 import nkp.pspValidator.web.backend.validation_manager_service.db.ValidationDatabase;
@@ -32,7 +33,7 @@ public class EndpointValidations {
             //any user (but non-admins only get their own validations)
             user = authHelper.authenticateAndExtractUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             JSONArray result = new JSONArray();
@@ -58,7 +59,7 @@ public class EndpointValidations {
             user = authHelper.authenticateAndExtractUser(authorizationHeader);
             userEmail = user.id.equals(Config.SYSTEM_USER_ID) ? userEmailQuery : user.email;
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             Map<String, Integer> validationsNumbByStatus = validationDatabase.getCounters(userEmail);
@@ -116,7 +117,7 @@ public class EndpointValidations {
             //system, admin, owner
             user = authHelper.authenticateAndExtractUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             Validation validation = validationDatabase.getValidationById(validationId);
@@ -124,7 +125,8 @@ public class EndpointValidations {
                 return Response.status(Response.Status.NOT_FOUND).build();
             }
             if (!user.admin && !user.id.equals(validation.ownerId)) {
-                return Response.status(Response.Status.UNAUTHORIZED).entity("user " + user.id + " is not admin or owner of validation " + validationId).build();
+                //prihlaseny uzivatel bez opravneni: 403, ne 401 (na 401 frontend odhlasi)
+                return Response.status(Response.Status.FORBIDDEN).entity("user " + user.id + " is not admin or owner of validation " + validationId).build();
             }
             return Response.ok(validationToJson(validation).toString()).build();
         } catch (RuntimeException e) {
@@ -142,7 +144,7 @@ public class EndpointValidations {
             //only system
             authHelper.authenticateAndExtractSystemUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             JSONObject definition = new JSONObject(definitionStr);
@@ -201,7 +203,7 @@ public class EndpointValidations {
                         return Response.status(Response.Status.NOT_FOUND).build();
                     }
                     if (!user.id.equals(validation.ownerId)) {
-                        throw new AuthException("user " + user.id + " is not admin or owner of validation " + validationId);
+                        throw new InsufficientPermissionsException("user " + user.id + " is not admin or owner of validation " + validationId);
                     }
                 }
             } else {
@@ -209,7 +211,7 @@ public class EndpointValidations {
                 authHelper.authenticateAndExtractSystemOrAdminUserId(authorizationHeader);
             }
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             Validation validation = validationDatabase.getValidationById(validationId);
@@ -367,7 +369,7 @@ public class EndpointValidations {
             //system, admin
             authHelper.authenticateAndExtractSystemOrAdminUserId(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
         try {
             Validation validation = validationDatabase.getValidationById(validationId);

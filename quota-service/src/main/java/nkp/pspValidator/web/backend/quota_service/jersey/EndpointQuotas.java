@@ -24,7 +24,7 @@ public class EndpointQuotas {
             //all users
             authHelper.authenticateAndExtractUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         try {
@@ -55,7 +55,7 @@ public class EndpointQuotas {
             //only admin
             authHelper.authenticateAndExtractAdminUser(authorizationHeader);
         } catch (AuthException e) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(e.getMessageJson().toString()).build();
+            return Response.status(e.getHttpStatus()).entity(e.getMessageJson().toString()).build();
         }
 
         try {
