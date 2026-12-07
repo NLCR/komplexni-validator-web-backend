@@ -46,21 +46,21 @@ public class AuthHelper {
         if (userId.equals(Config.SYSTEM_USER_ID)) {
             return User.systemUser();
         } else {
-            throw insufficientPermissions("this operation is allowed only for system users: " + getCaller(), userId);
+            throw insufficientPermissions("this operation is allowed only for system users", userId);
         }
     }
 
     public User authenticateAndExtractAdminUser(String authorizationHeader) throws AuthException {
         String userId = extractUserIdFromAuthHeader(authorizationHeader);
         if (userId.equals(Config.SYSTEM_USER_ID)) {
-            throw insufficientPermissions("this operation is not allowed for system user: " + getCaller(), userId);
+            throw insufficientPermissions("this operation is not allowed for system user", userId);
         }
         try {
             User user = this.userServiceApi.getUser(userId);
             if (user.admin) {
                 return user;
             } else {
-                throw insufficientPermissions("this operation is allowed only for admin users: " + getCaller(), userId);
+                throw insufficientPermissions("this operation is allowed only for admin users", userId);
             }
         } catch (ApiClientException e) {
             e.printStackTrace();
@@ -78,7 +78,7 @@ public class AuthHelper {
                 if (user.admin) {
                     return user;
                 } else {
-                    throw insufficientPermissions("this operation is allowed only for admin or system users: " + getCaller(), userId);
+                    throw insufficientPermissions("this operation is allowed only for admin or system users", userId);
                 }
             } catch (ApiClientException e) {
                 e.printStackTrace();
@@ -91,16 +91,18 @@ public class AuthHelper {
      * Zamitnuti kvuli nedostatecnym pravum je bezny provozni stav, ne chyba -
      * do logu patri jeden radek s identifikaci uzivatele, ne stacktrace.
      * Uzivatel je prihlaseny, proto HTTP 403 (ne 401, na ktere frontend odhlasi).
+     * Volajici endpoint (trida a metoda) jen do logu, klient dostane zpravu bez vnitrnich nazvu.
      */
     private InsufficientPermissionsException insufficientPermissions(String message, String userId) {
-        logger.warning(message + " (attempted by user: " + userId + ")");
+        logger.warning(message + ": " + getCaller() + " (attempted by user: " + userId + ")");
         return new InsufficientPermissionsException(message);
     }
 
     private String getCaller() {
+        //[0] getStackTrace, [1] getCaller, [2] insufficientPermissions, [3] authenticateAndExtract*, [4] endpoint
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
-        if (stackTrace.length > 3) {
-            StackTraceElement caller = stackTrace[3];
+        if (stackTrace.length > 4) {
+            StackTraceElement caller = stackTrace[4];
             return caller.getClassName() + "." + caller.getMethodName() + "()";
         }
         return null;

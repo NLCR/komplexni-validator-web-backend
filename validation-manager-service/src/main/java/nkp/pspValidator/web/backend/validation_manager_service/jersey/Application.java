@@ -3,6 +3,7 @@ package nkp.pspValidator.web.backend.validation_manager_service.jersey;
 import nkp.pspValidator.web.backend.planner.Scheduler;
 import nkp.pspValidator.web.backend.utils.Config;
 import nkp.pspValidator.web.backend.utils.jersey.CorsFilter;
+import nkp.pspValidator.web.backend.utils.jersey.InternalErrorMapper;
 import nkp.pspValidator.web.backend.utils.jersey.LastModifiedSanitizingFilter;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -30,6 +31,7 @@ public class Application extends ResourceConfig {
         //filtr z utils neni pokryty package scanningem (jersey.config.server.provider.packages), proto explicitni registrace
         register(LastModifiedSanitizingFilter.class);
         register(CorsFilter.class);
+        register(InternalErrorMapper.class);
         Config.init();
 
         //init planner

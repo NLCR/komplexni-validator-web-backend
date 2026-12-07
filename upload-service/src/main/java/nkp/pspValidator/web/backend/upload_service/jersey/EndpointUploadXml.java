@@ -1,5 +1,6 @@
 package nkp.pspValidator.web.backend.upload_service.jersey;
 
+import nkp.pspValidator.web.backend.upload_service.XmlValidationOutput;
 import nkp.pspValidator.web.backend.utils.Config;
 import nkp.pspValidator.web.backend.utils.apiClient.ApiClientException;
 import nkp.pspValidator.web.backend.utils.apiClient.QuotaServiceApi;
@@ -18,11 +19,17 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Path("/upload-xml")
 public class EndpointUploadXml {
+
+    private static final Logger logger = Logger.getLogger(EndpointUploadXml.class.getName());
 
     private final AuthHelper authHelper = new AuthHelper();
     private QuotaServiceApi quotaServiceApi = new QuotaServiceApi();
@@ -61,7 +68,7 @@ public class EndpointUploadXml {
 
                 JSONObject result = new JSONObject();
                 //result.put("validation-id", validationId);
-                List<String> strings = executeValidation(xmlFile, validationId, metadataProfileId);
+                List<String> strings = executeValidation(xmlFile, validationId, metadataProfileId, uploadedFileName(fileMetaData));
                 JSONArray messages = new JSONArray();
                 if (strings != null) {
                     for (String string : strings) {
@@ -152,7 +159,18 @@ public class EndpointUploadXml {
         }
     }
 
-    private List<String> executeValidation(File inputFile, String validationId, String metadataProfileId) {
+    /**
+     * Jmeno nahraneho souboru pro zpravy klientovi (misto cesty k docasnemu souboru na serveru), bez pripadne cesty.
+     */
+    private static String uploadedFileName(FormDataContentDisposition fileMetaData) {
+        String name = fileMetaData == null ? null : fileMetaData.getFileName();
+        if (name == null || name.trim().isEmpty()) {
+            return "XML soubor";
+        }
+        return name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+    }
+
+    private List<String> executeValidation(File inputFile, String validationId, String metadataProfileId, String uploadedName) {
         try {
             File workingDir = new File(Config.instanceOf().getUploadServiceValidatorTmpDir());
             File logFileTxt = new File(workingDir, validationId + "-log.txt");
@@ -176,33 +194,25 @@ public class EndpointUploadXml {
             command.add(inputFile.getAbsolutePath());
 
             ProcessBuilder processBuilder = new ProcessBuilder(command);
+            //stdout a stderr do jednoho proudu v poradi vzniku; dve samostatna presmerovani do tehoz souboru
+            //se navzajem prepisovala (rozbite radky s volbami JVM)
+            processBuilder.redirectErrorStream(true);
             processBuilder.redirectOutput(logFileTxt);
-            processBuilder.redirectError(logFileTxt);
             Process process = processBuilder.start();
-            process.waitFor(); // Wait for the process to complete
-            return readLinesFromFile(logFileTxt);
+            int exitCode = process.waitFor(); // Wait for the process to complete
+            List<String> rawLines = readLinesFromFile(logFileTxt);
+            //klient dostane jen zpravy o svem souboru, interni udaje (volby JVM, stack trace, cesty) jen do logu serveru
+            XmlValidationOutput.Result output = XmlValidationOutput.sanitize(rawLines,
+                    Arrays.asList(inputFile.getAbsolutePath(), inputFile.getName()), uploadedName);
+            if (output.exception || exitCode != 0) {
+                logger.warning("XML validation " + validationId + " (profile " + metadataProfileId + ", exit code " + exitCode
+                        + ") failed, client got a shortened output, full output:\n" + String.join("\n", rawLines));
+            }
+            return output.messages;
         } catch (IOException | InterruptedException e) {
-            return getStackTraceAsList(e);
+            logger.log(Level.SEVERE, "XML validation " + validationId + " could not be run", e);
+            return Collections.singletonList("ERROR: Validaci XML se nepodařilo spustit kvůli chybě serveru.");
         }
-    }
-
-    public static List<String> getStackTraceAsList(Exception e) {
-        List<String> stackTraceList = new ArrayList<>();
-
-        // Capture the stack trace as a String
-        StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw);
-        e.printStackTrace(pw);
-        String stackTraceString = sw.toString();
-
-        // Split the stack trace string into individual lines
-        String[] lines = stackTraceString.split(System.lineSeparator());
-
-        // Add each line to the list, removing any tab characters
-        for (String line : lines) {
-            stackTraceList.add(line.replaceAll("\t", ""));
-        }
-        return stackTraceList;
     }
 
 }

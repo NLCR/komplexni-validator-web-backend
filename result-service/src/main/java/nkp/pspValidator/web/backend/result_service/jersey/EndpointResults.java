@@ -66,7 +66,8 @@ public class EndpointResults {
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+            //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
     }
 
@@ -109,7 +110,8 @@ public class EndpointResults {
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+            //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
     }
 
@@ -153,7 +155,8 @@ public class EndpointResults {
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+            //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
     }
 
@@ -196,7 +199,8 @@ public class EndpointResults {
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+            //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
     }
 
@@ -239,7 +243,8 @@ public class EndpointResults {
         } catch (ApiClientException e) {
             throw new RuntimeException(e);
         } catch (FileNotFoundException e) {
-            return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+            //zprava vyjimky obsahuje cestu k souboru na serveru, klientovi jen 404
+            return Response.status(Response.Status.NOT_FOUND).build();
         }
     }
 
